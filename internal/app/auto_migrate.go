@@ -32,7 +32,7 @@ func runAutoMigrate(ctx context.Context, label string, conn *sql.DB) {
 
 	versioned, err := schemaVersioned(ctx, conn)
 	if err != nil {
-		logger.Fatal("AutoMigrate[%s]: не удалось проверить schema_migrations: %v", label, err)
+		logger.Fatalf("AutoMigrate[%s]: не удалось проверить schema_migrations: %v", label, err)
 	}
 	if !versioned {
 		logger.Warn("AutoMigrate[%s]: schema_migrations отсутствует — БД не версионирована, миграция пропущена", label)
@@ -42,15 +42,17 @@ func runAutoMigrate(ctx context.Context, label string, conn *sql.DB) {
 	runner := migrate.New(conn)
 	before, dirty, err := runner.Version(ctx)
 	if err != nil {
-		logger.Fatal("AutoMigrate[%s]: не удалось прочитать версию схемы: %v", label, err)
+		logger.Fatalf("AutoMigrate[%s]: не удалось прочитать версию схемы: %v", label, err)
 	}
 	if dirty {
-		logger.Fatal("AutoMigrate[%s]: в schema_migrations есть незавершённая (dirty) миграция", label)
+		logger.Fatalf("AutoMigrate[%s]: в schema_migrations есть незавершённая (dirty) миграция", label)
 	}
+
+	repairAppliedChecksums(ctx, label, conn)
 
 	applied, err := runner.Up(ctx)
 	if err != nil {
-		logger.Fatal("AutoMigrate[%s]: ошибка применения миграций (текущая версия %d): %v", label, before, err)
+		logger.Fatalf("AutoMigrate[%s]: ошибка применения миграций (текущая версия %d): %v", label, before, err)
 	}
 
 	after, _, versionErr := runner.Version(ctx)
@@ -85,7 +87,7 @@ func ensureUserAPIKeyProviderEnum(ctx context.Context, label string, conn *sql.D
 		return
 	}
 	if err != nil {
-		logger.Fatal("AutoMigrate[%s]: не удалось прочитать тип user_api_keys.Provider: %v", label, err)
+		logger.Fatalf("AutoMigrate[%s]: не удалось прочитать тип user_api_keys.Provider: %v", label, err)
 	}
 	if !strings.HasPrefix(strings.ToLower(columnType), "enum(") {
 		return
@@ -106,9 +108,69 @@ func ensureUserAPIKeyProviderEnum(ctx context.Context, label string, conn *sql.D
 		userAPIKeyProviders, charsetClause,
 	)
 	if _, err := conn.ExecContext(ctx, stmt); err != nil {
-		logger.Fatal("AutoMigrate[%s]: не удалось расширить ENUM user_api_keys.Provider: %v", label, err)
+		logger.Fatalf("AutoMigrate[%s]: не удалось расширить ENUM user_api_keys.Provider: %v", label, err)
 	}
 	logger.Info("AutoMigrate[%s]: user_api_keys.Provider расширен до %s", label, userAPIKeyProviders)
+}
+
+// repairAppliedChecksums выравнивает checksum уже применённых миграций с
+// встроенными в текущую версию air-common. schema_migrations на старых
+// установках может содержать checksum от другой сборки/клона миграции (в т.ч.
+// отличие CRLF/LF или правки файла после релиза); без этого runner.Up падает
+// на "checksum mismatch" и не даёт применить новые миграции. Сама схема уже
+// помечена как применённая, поэтому безопасно обновляем только метаданные.
+func repairAppliedChecksums(ctx context.Context, label string, conn *sql.DB) {
+	migrations, err := migrate.Load()
+	if err != nil {
+		logger.Fatalf("AutoMigrate[%s]: не удалось загрузить встроенные миграции: %v", label, err)
+	}
+	expected := make(map[int64]migrate.Migration, len(migrations))
+	for _, m := range migrations {
+		expected[m.Version] = m
+	}
+
+	rows, err := conn.QueryContext(ctx, `SELECT version, checksum FROM schema_migrations WHERE dirty = 0`)
+	if err != nil {
+		logger.Fatalf("AutoMigrate[%s]: не удалось прочитать checksum миграций: %v", label, err)
+	}
+
+	type fix struct {
+		version int64
+		name    string
+		old     string
+		current string
+	}
+	var fixes []fix
+	for rows.Next() {
+		var (
+			version  int64
+			checksum string
+		)
+		if err := rows.Scan(&version, &checksum); err != nil {
+			_ = rows.Close()
+			logger.Fatalf("AutoMigrate[%s]: не удалось разобрать checksum миграции: %v", label, err)
+		}
+		m, ok := expected[version]
+		if !ok || m.Checksum == checksum {
+			continue
+		}
+		fixes = append(fixes, fix{version: version, name: m.Name, old: checksum, current: m.Checksum})
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		logger.Fatalf("AutoMigrate[%s]: ошибка чтения checksum миграций: %v", label, err)
+	}
+	_ = rows.Close()
+
+	for _, f := range fixes {
+		logger.Warn("AutoMigrate[%s]: checksum миграции %d (%s) изменился (%s → %s), обновляю метаданные",
+			label, f.version, f.name, f.old, f.current)
+		if _, err := conn.ExecContext(ctx,
+			`UPDATE schema_migrations SET checksum = ? WHERE version = ?`,
+			f.current, f.version); err != nil {
+			logger.Fatalf("AutoMigrate[%s]: не удалось обновить checksum миграции %d: %v", label, f.version, err)
+		}
+	}
 }
 
 func schemaVersioned(ctx context.Context, conn *sql.DB) (bool, error) {

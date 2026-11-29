@@ -339,14 +339,15 @@ func (w *Web) AirDeviceHeartbeat(c *gin.Context) {
 			caps = string(raw)
 		}
 	}
-	if err := w.db.AirHeartbeat(c.Request.Context(), dev.DeviceID, mysql.AirHeartbeatInput{
+	command, err := w.db.AirHeartbeat(c.Request.Context(), dev.DeviceID, mysql.AirHeartbeatInput{
 		AgentVersion:    req.AgentVersion,
 		ProtocolVersion: req.ProtocolVersion,
 		Capabilities:    caps,
 		OutputMode:      mode,
 		LanIP:           strings.TrimSpace(req.LanIP),
 		LastError:       req.LastError,
-	}); err != nil {
+	})
+	if err != nil {
 		logger.Warn("AirDeviceHeartbeat: %v", err)
 		var busy mysql.ErrDeviceBusy
 		if errors.As(err, &busy) {
@@ -363,7 +364,46 @@ func (w *Web) AirDeviceHeartbeat(c *gin.Context) {
 	// Один онлайн: вытесняем стримы других устройств пользователя.
 	relay.Default().DisconnectUserExcept(dev.UserID, dev.DeviceID)
 	_, configVersion, _ := w.db.AirGetDeviceConfig(c.Request.Context(), dev.DeviceID)
-	c.JSON(http.StatusOK, gin.H{"ok": true, "config_version": configVersion})
+	resp := gin.H{"ok": true, "config_version": configVersion}
+	if command != "" {
+		resp["command"] = command
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// AirDeviceCommand ставит команду удалённого управления агентом (stop/restart).
+// Агент получит её в следующем heartbeat (до 20 секунд).
+func (w *Web) AirDeviceCommand(c *gin.Context) {
+	userID, ok := getUserID(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		DeviceID string `json:"device_id"`
+		Command  string `json:"command"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || req.DeviceID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id and command required"})
+		return
+	}
+	req.Command = strings.TrimSpace(req.Command)
+	if req.Command != "stop" && req.Command != "restart" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid command"})
+		return
+	}
+	if err := w.db.AirSetDeviceCommand(c.Request.Context(), userID, req.DeviceID, req.Command); err != nil {
+		switch {
+		case errors.Is(err, mysql.ErrDeviceOffline):
+			c.JSON(http.StatusConflict, gin.H{"error": "device is offline", "code": "device_offline"})
+		case errors.Is(err, mysql.ErrDeviceNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": "device not found"})
+		default:
+			logger.Warn("AirDeviceCommand: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		}
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true, "command": req.Command})
 }
 
 // AirDeviceMe возвращает данные устройства.

@@ -67,3 +67,11 @@ ALTER TABLE `service`
 -- LAN IP, который агент сообщает в heartbeat (dev web-viewer QR).
 ALTER TABLE air_device
   ADD COLUMN IF NOT EXISTS LanIP VARCHAR(64) NOT NULL DEFAULT '' AFTER OsVersion;
+
+-- Удалённое управление агентом из air_front: команда отдаётся в следующем
+-- heartbeat и сразу очищается. CommandAt ограничивает время жизни команды,
+-- чтобы она не сработала при запуске агента спустя долгое время.
+ALTER TABLE air_device
+  ADD COLUMN IF NOT EXISTS Command VARCHAR(16) NOT NULL DEFAULT '' AFTER OutputMode;
+ALTER TABLE air_device
+  ADD COLUMN IF NOT EXISTS CommandAt DATETIME NULL AFTER Command;
