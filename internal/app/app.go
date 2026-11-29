@@ -27,6 +27,7 @@ import (
 	"github.com/ikermy/air-common/v2/pkg/dbrouter"
 	"github.com/ikermy/air-common/v2/pkg/endpoint"
 	"github.com/ikermy/air-common/v2/pkg/model"
+	"github.com/ikermy/air-common/v2/pkg/model/deepseek"
 	"github.com/ikermy/air-common/v2/pkg/model/google"
 	"github.com/ikermy/air-common/v2/pkg/model/mistral"
 	"github.com/ikermy/air-common/v2/pkg/model/openai"
@@ -120,6 +121,10 @@ func New(parent context.Context, prof *profiler.Profiler, redisCfg state.Redis) 
 		logger.Fatal("Ошибка инициализации базы данных: %v", err)
 	}
 
+	if config.DBAutoMigrate() {
+		runAutoMigrate(ctx, "primary", d.Conn())
+	}
+
 	if err := d.EncryptAppConfigSensitiveValues(); err != nil {
 		logger.Fatal("Ошибка шифрования sensitive app_config: %v", err)
 	}
@@ -131,6 +136,9 @@ func New(parent context.Context, prof *profiler.Profiler, redisCfg state.Redis) 
 			logger.Debug("DB router: reference connection is not configured: %v", refErr)
 		} else {
 			d.SetReferenceConn(refConn)
+			if config.DBAutoMigrate() {
+				runAutoMigrate(ctx, "reference", refConn)
+			}
 		}
 	}
 
@@ -142,7 +150,8 @@ func New(parent context.Context, prof *profiler.Profiler, redisCfg state.Redis) 
 		model.WithDialogSaver(e),
 		openai.NewAsRouterOption(),
 		mistral.NewAsRouterOption(),
-		google.NewAsRouterOption())
+		google.NewAsRouterOption(),
+		deepseek.NewAsRouterOption())
 
 	x := exam.New()
 	if err := x.LoadOrInitKey(ctx, d); err != nil {

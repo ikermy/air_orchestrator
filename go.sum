@@ -111,8 +111,8 @@ github.com/gorilla/websocket v1.5.3 h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aN
 github.com/gorilla/websocket v1.5.3/go.mod h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE=
 github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0 h1:/Tnpcb2E0Pz/tN9s3bfEY2Q8ePCEX9iuS+cneUwncnw=
 github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0/go.mod h1:zOBXOsUaBSjKgmH4OGzV1esUpR3oUSCPYVd2cUBjKYY=
-github.com/ikermy/air-common/v2 v2.1.0 h1:4kD/fuWEz7/KkHUf0A4Tt1ORApQbpeQSIUEWJ2s/dqk=
-github.com/ikermy/air-common/v2 v2.1.0/go.mod h1:xRsyQjbUfgxWX1QvMq8HXSo5vk1uuNLoj6/Mmx0nvxo=
+github.com/ikermy/air-common/v2 v2.2.0 h1:mKb1VNc4IJ6TX8QFajMltz1oiImVzhaoMidCunNQryM=
+github.com/ikermy/air-common/v2 v2.2.0/go.mod h1:xRsyQjbUfgxWX1QvMq8HXSo5vk1uuNLoj6/Mmx0nvxo=
 github.com/ikermy/air-logger/v2 v2.1.6 h1:XvvT4UHjca9nc3VgQ369L+fyVdyF23AjnJahMTfDOZA=
 github.com/ikermy/air-logger/v2 v2.1.6/go.mod h1:n1nmxORKJCRbUUJA+0X0G39aMo6wdsRXNv9+6dkLXjc=
 github.com/json-iterator/go v1.1.12 h1:PV8peI4a0ysnczrg+LtxykD8LfKY9ML6u2jnxaEnrnM=

@@ -39,6 +39,7 @@ func platformKeysFromEnv() map[comdom.ProviderType]string {
 	add(comdom.ProviderMistral, "AIR_PLATFORM_KEY_MISTRAL")
 	add(comdom.ProviderGoogle, "AIR_PLATFORM_KEY_GOOGLE")
 	add(comdom.ProviderElevenLabs, "AIR_PLATFORM_KEY_ELEVENLABS")
+	add(comdom.ProviderDeepSeek, "AIR_PLATFORM_KEY_DEEPSEEK")
 	return out
 }
 

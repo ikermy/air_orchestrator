@@ -628,6 +628,24 @@ func getProvider(c *gin.Context) (comdom.ProviderType, bool) {
 	}
 }
 
+// normalizeRealtimeForProvider снимает флаг realtime для провайдеров без
+// нативной realtime-поддержки (например DeepSeek). Фронтенд присылает
+// realtime=true по умолчанию, из-за чего создание текстовой модели падало.
+// Исключение — каскад ElevenLabs STT→LLM→TTS, где LLM-провайдер может быть
+// text-only.
+func normalizeRealtimeForProvider(provider comdom.ProviderType, data *comdom.UniversalModelData) {
+	if data == nil || !data.Realtime {
+		return
+	}
+	if provider.Supports(comdom.CapabilityRealtime) {
+		return
+	}
+	if data.Voice != nil && data.Voice.UsesElevenLabsRealtime() {
+		return
+	}
+	data.Realtime = false
+}
+
 // SetModelActive godoc
 // @Summary Установить модель активной
 // @Tags model
@@ -989,14 +1007,17 @@ func (w *Web) CreateModel(c *gin.Context) {
 		return
 	}
 
+	normalizeRealtimeForProvider(provider, &requestData)
+
 	// Устанавливаем UseModelName внутреннее имя resp и realtime модели для провайдера например gpt-4 и gpt-realtime-mini
 	// по умолчанию в зависимости от провайдера
 	if requestData.UseModelName == nil {
 		// Маппинг провайдеров на их имена в БД
 		providerNames := map[comdom.ProviderType]string{
-			comdom.ProviderOpenAI:  "OpenAI",
-			comdom.ProviderMistral: "Mistral",
-			comdom.ProviderGoogle:  "Google",
+			comdom.ProviderOpenAI:   "OpenAI",
+			comdom.ProviderMistral:  "Mistral",
+			comdom.ProviderGoogle:   "Google",
+			comdom.ProviderDeepSeek: "deepseek",
 		}
 
 		providerName, exists := providerNames[provider]
@@ -1118,14 +1139,17 @@ func (w *Web) UpdateModel(c *gin.Context) {
 		return
 	}
 
+	normalizeRealtimeForProvider(provider, &requestData)
+
 	// Устанавливаем UseModelName внутреннее имя resp и realtime модели для провайдера например gpt-4 и gpt-realtime-mini
 	// по умолчанию в зависимости от провайдера
 	if requestData.UseModelName == nil {
 		// Маппинг провайдеров на их имена в БД
 		providerNames := map[comdom.ProviderType]string{
-			comdom.ProviderOpenAI:  "OpenAI",
-			comdom.ProviderMistral: "Mistral",
-			comdom.ProviderGoogle:  "Google",
+			comdom.ProviderOpenAI:   "OpenAI",
+			comdom.ProviderMistral:  "Mistral",
+			comdom.ProviderGoogle:   "Google",
+			comdom.ProviderDeepSeek: "deepseek",
 		}
 
 		providerName, exists := providerNames[provider]
@@ -1244,7 +1268,7 @@ func (w *Web) DeleteModelWSSHandler(c *gin.Context) {
 	}
 
 	// Проверяем валидность провайдера
-	if provider != comdom.ProviderOpenAI && provider != comdom.ProviderMistral && provider != comdom.ProviderGoogle {
+	if provider != comdom.ProviderOpenAI && provider != comdom.ProviderMistral && provider != comdom.ProviderGoogle && provider != comdom.ProviderDeepSeek {
 		logger.Error("DeleteModelWSSHandler неподдерживаемый провайдер: %v", provider)
 		if err := conn.WriteMessage(websocket.TextMessage, []byte("❌ Неверный провайдер")); err != nil {
 			logger.Error("Ошибка отправки WebSocket сообщения: %v", err)

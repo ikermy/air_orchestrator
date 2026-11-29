@@ -22,6 +22,8 @@ services:
       - DB_NAME=air
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
+      # Автоприменение встроенных миграций air-common при старте (false = выключить).
+      - DB_AUTO_MIGRATE=${DB_AUTO_MIGRATE:-true}
       - NOTIF_TG_IDS=${NOTIF_TG_IDS}
       - REAL_URL=${DOMAIN}
       - GRPC_PORT=50051

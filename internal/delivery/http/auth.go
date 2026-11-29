@@ -361,7 +361,7 @@ func publicWebHost() string {
 func (w *Web) RefreshToken(c *gin.Context) {
 	refreshToken, err := c.Cookie("MarusiaRefreshToken")
 	if err != nil {
-		logger.Error("'RefreshToken', cookie not found: %v", err)
+		logger.Warn("'RefreshToken', cookie not found: %v", err)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "No refresh token"})
 		return
 	}

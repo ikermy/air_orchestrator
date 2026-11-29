@@ -5,6 +5,7 @@ package config
 
 import (
 	"os"
+	"strings"
 	"time"
 )
 
@@ -29,6 +30,17 @@ func TLSCACertFile() string { return os.Getenv("TLS_CA_CERT_FILE") }
 
 // ShardStrict — завершать старт при недоступности шардов/неверном конфиге.
 func ShardStrict() bool { return os.Getenv("SHARD_STRICT") == "true" }
+
+// DBAutoMigrate — применять встроенные миграции air-common при старте
+// приложения (DB_AUTO_MIGRATE=true|1|yes|on). По умолчанию выключено.
+func DBAutoMigrate() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("DB_AUTO_MIGRATE"))) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
 
 // UserDeleteSoft — удалять пользователя мягко (status='deleted') вместо
 // немедленного hard-delete. По умолчанию false для обратной совместимости.

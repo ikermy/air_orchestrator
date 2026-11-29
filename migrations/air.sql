@@ -1257,7 +1257,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `user_api_keys` (
   `Id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `UserId` int(11) NOT NULL,
-  `Provider` enum('openai','mistral','google') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `Provider` enum('openai','mistral','google','elevenlabs','deepseek') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `ApiKey` varchar(512) NOT NULL DEFAULT '',
   `CreatedAt` datetime NOT NULL DEFAULT current_timestamp(),
   `UpdatedAt` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),

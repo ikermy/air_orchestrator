@@ -41,6 +41,25 @@ func TestUserMigrationFinalize(t *testing.T) {
 	}
 }
 
+func TestDBAutoMigrate(t *testing.T) {
+	t.Setenv("DB_AUTO_MIGRATE", "")
+	if DBAutoMigrate() {
+		t.Fatal("auto migrate must be disabled by default")
+	}
+	for _, raw := range []string{"1", "true", "TRUE", "yes", "on"} {
+		t.Setenv("DB_AUTO_MIGRATE", raw)
+		if !DBAutoMigrate() {
+			t.Fatalf("auto migrate must be enabled for %q", raw)
+		}
+	}
+	for _, raw := range []string{"0", "false", "no", "off", "anything"} {
+		t.Setenv("DB_AUTO_MIGRATE", raw)
+		if DBAutoMigrate() {
+			t.Fatalf("auto migrate must be disabled for %q", raw)
+		}
+	}
+}
+
 func TestUserMigrationCheckInterval(t *testing.T) {
 	t.Setenv("USER_MIGRATION_CHECK_INTERVAL", "5m")
 	if got := UserMigrationCheckInterval(); got != 5*time.Minute {

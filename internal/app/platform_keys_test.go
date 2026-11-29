@@ -11,6 +11,7 @@ func TestPlatformKeysFromEnv(t *testing.T) {
 	t.Setenv("AIR_PLATFORM_KEY_MISTRAL", "  ")
 	t.Setenv("AIR_PLATFORM_KEY_GOOGLE", "google-key")
 	t.Setenv("AIR_PLATFORM_KEY_ELEVENLABS", "el-key")
+	t.Setenv("AIR_PLATFORM_KEY_DEEPSEEK", "ds-key")
 
 	keys := platformKeysFromEnv()
 	if keys[comdom.ProviderOpenAI] != "sk-openai" {
@@ -24,5 +25,8 @@ func TestPlatformKeysFromEnv(t *testing.T) {
 	}
 	if keys[comdom.ProviderElevenLabs] != "el-key" {
 		t.Fatalf("elevenlabs = %q", keys[comdom.ProviderElevenLabs])
+	}
+	if keys[comdom.ProviderDeepSeek] != "ds-key" {
+		t.Fatalf("deepseek = %q", keys[comdom.ProviderDeepSeek])
 	}
 }

@@ -361,7 +361,7 @@ func (s *Scheduler) checkUserSubscription(ctx context.Context) {
 	}
 
 	if len(users) == 0 {
-		logger.Error("checkUserSubscription: нет пользователей без подписки для обновления статуса уведомления")
+		logger.Warn("checkUserSubscription: нет пользователей без подписки для обновления статуса уведомления")
 		return // Нет пользователей для обновления
 	}
 
