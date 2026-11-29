@@ -26,6 +26,8 @@ services:
       - DB_NAME=air
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
+      # Автоприменение встроенных миграций air-common при старте (false = выключить).
+      - DB_AUTO_MIGRATE=${DB_AUTO_MIGRATE:-true}
       - NODE_ID=${NODE_ID:-1}
       - SHARD_ID=${SHARD_ID:-0}
       - REAL_URL=localhost
@@ -37,7 +39,7 @@ services:
       - AIR_VIEWER_USE_LAN_IP=1
       # Dev-фронт отдаёт отдельную сборку агента с зашитыми dev-адресами.
       - AIR_ARTIFACT_URL=/downloads/air_phantom-windows-amd64-dev.exe
-      - AIR_ARTIFACT_VERSION=0.1.8-dev
+      - AIR_ARTIFACT_VERSION=0.1.10-dev
       - MINIO_PUBLIC_INSECURE=true
       - MINIO_PUBLIC_PROXY=envoy:443
       - GRPC_PORT=50051
