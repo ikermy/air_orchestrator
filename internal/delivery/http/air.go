@@ -712,9 +712,9 @@ func (w *Web) AirState(c *gin.Context) {
 	})
 }
 
-// defaultAirArtifactURL — публичная ссылка на последний portable exe.
+// defaultAirArtifactURL — публичная ссылка на последний MSIX.
 // Используется, если AIR_ARTIFACT_URL не задан в окружении.
-const defaultAirArtifactURL = "https://github.com/ikermy/air_phantom/releases/latest/download/air_phantom-windows-amd64.exe"
+const defaultAirArtifactURL = "https://github.com/ikermy/air_phantom/releases/latest/download/air_phantom-windows-amd64.msix"
 
 // AirDownload возвращает информацию о последнем Windows-артефакте.
 func (w *Web) AirDownload(c *gin.Context) {
