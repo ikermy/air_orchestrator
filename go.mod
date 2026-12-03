@@ -7,8 +7,8 @@ require (
 	github.com/go-sql-driver/mysql v1.10.2
 	github.com/golang-jwt/jwt/v4 v4.5.2
 	github.com/google/uuid v1.6.0
-	github.com/gorilla/websocket v1.5.3
-	github.com/ikermy/air-common/v2 v2.2.0
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
+	github.com/ikermy/air-common/v2 v2.2.1
 	github.com/ikermy/air-logger/v2 v2.1.6
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/pquerna/otp v1.5.0
